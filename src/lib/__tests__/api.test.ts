@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createWithdrawal, getEmployer, listEvents } from "../api";
+import { ApiError, createWithdrawal, getEmployer, getStatus, listEvents } from "../api";
 import { config } from "../config";
 
 function mockFetchOnce(status: number, body: unknown) {
@@ -48,6 +48,31 @@ describe("getEmployer", () => {
     mockFetchOnce(404, { error: "no employer indexed for GEMPLOYER" });
     await expect(getEmployer("GEMPLOYER")).rejects.toThrow(ApiError);
     await expect(getEmployer("GEMPLOYER")).rejects.toThrow(/no employer indexed/);
+  });
+
+  it("carries the backend's stable error code", async () => {
+    mockFetchOnce(404, { error: "no employer indexed", code: "NOT_FOUND" });
+    try {
+      await getEmployer("GEMPLOYER");
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiError);
+      expect((err as ApiError).code).toBe("NOT_FOUND");
+    }
+  });
+});
+
+describe("getStatus", () => {
+  it("fetches /status and returns the parsed body", async () => {
+    const fetchMock = mockFetchOnce(200, {
+      last_indexed_ledger: 12345,
+      last_event_indexed_at: "2024-01-01T00:00:00Z",
+    });
+
+    const status = await getStatus();
+
+    expect(fetchMock).toHaveBeenCalledWith(`${config.backendUrl}/status`, expect.anything());
+    expect(status.last_indexed_ledger).toBe(12345);
   });
 });
 
