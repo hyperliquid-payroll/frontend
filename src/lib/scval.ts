@@ -25,3 +25,8 @@ export function scValToAddress(val: xdr.ScVal): string {
 export function scValToBool(val: xdr.ScVal): boolean {
   return scValToNative(val) as boolean;
 }
+
+export function scValToAddressList(val: xdr.ScVal): string[] {
+  const vec = val.vec() ?? [];
+  return vec.map(scValToAddress);
+}
