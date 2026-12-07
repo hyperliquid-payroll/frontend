@@ -70,6 +70,14 @@ export default function EmployerPage() {
     await refresh();
   });
 
+  const updateRateAction = useAsyncAction(
+    async (employeeAddress: string, newRateStroops: string) => {
+      if (!address) return;
+      await vault.updateEmployeeRate(address, employeeAddress, newRateStroops);
+      await refresh();
+    },
+  );
+
   const allocateAction = useAsyncAction(async () => {
     if (!address || !allocateAmount) return;
     await vault.allocateToYield(address, allocateAmount);
@@ -139,10 +147,14 @@ export default function EmployerPage() {
             <EmployeeTable
               employees={employees}
               onRemove={(employee) => removeEmployeeAction.run(employee.address)}
+              onUpdateRate={(employee, newRate) =>
+                updateRateAction.run(employee.address, newRate)
+              }
             />
             {removeEmployeeAction.error && (
               <p className="error-text">{removeEmployeeAction.error}</p>
             )}
+            {updateRateAction.error && <p className="error-text">{updateRateAction.error}</p>}
 
             <h3>Add employee</h3>
             <div className="row">
