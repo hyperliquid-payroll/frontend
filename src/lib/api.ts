@@ -74,6 +74,24 @@ export function getEmployer(address: string): Promise<EmployerView> {
   return request(`/employers/${encodeURIComponent(address)}`);
 }
 
+export interface EmployersPage {
+  employers: EmployerView[];
+  total: number;
+}
+
+export function listEmployers(limit = 50, offset = 0): Promise<EmployersPage> {
+  return request(`/employers?limit=${limit}&offset=${offset}`);
+}
+
+export interface EmployeesPage {
+  employees: EmployeeView[];
+  total: number;
+}
+
+export function listAllEmployees(limit = 50, offset = 0): Promise<EmployeesPage> {
+  return request(`/employees?limit=${limit}&offset=${offset}`);
+}
+
 export function listEmployeesForEmployer(employerAddress: string): Promise<EmployeeView[]> {
   return request(`/employers/${encodeURIComponent(employerAddress)}/employees`);
 }
