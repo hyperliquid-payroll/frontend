@@ -21,6 +21,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <div className="links">
               <a href="/employer">Employer</a>
               <a href="/employee">Employee</a>
+              <a href="/admin">Admin</a>
+              <a href="/events">Events</a>
             </div>
             <WalletConnectButton />
           </nav>
