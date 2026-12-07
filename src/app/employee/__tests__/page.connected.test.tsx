@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import EmployeePage from "../page";
 
 const EMPLOYEE = "GEMPLOYEE1234567890ABCDEFGHIJKLMNOPQRSTUV";
@@ -11,7 +11,12 @@ vi.mock("@/context/WalletContext", () => ({
 
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
-  return { ...actual, getEmployee: vi.fn(), listWithdrawalsForEmployee: vi.fn() };
+  return {
+    ...actual,
+    getEmployee: vi.fn(),
+    listWithdrawalsForEmployee: vi.fn(),
+    createWithdrawal: vi.fn(),
+  };
 });
 
 vi.mock("@/lib/payrollVault", () => ({
@@ -19,6 +24,20 @@ vi.mock("@/lib/payrollVault", () => ({
 }));
 
 import * as api from "@/lib/api";
+import * as vault from "@/lib/payrollVault";
+
+function activeEmployee(overrides: Partial<api.EmployeeView> = {}): api.EmployeeView {
+  return {
+    address: EMPLOYEE,
+    employer: EMPLOYER,
+    rate_per_second: "100",
+    last_claim_time: 1_700_000_000,
+    active: true,
+    updated_at: "2024-01-01T00:00:00Z",
+    estimated_claimable: "5000000",
+    ...overrides,
+  };
+}
 
 describe("EmployeePage (connected)", () => {
   it("shows 'no stream found' when no employee is indexed", async () => {
@@ -76,5 +95,47 @@ describe("EmployeePage (connected)", () => {
     render(<EmployeePage />);
 
     await waitFor(() => expect(screen.getByText("Completed")).toBeInTheDocument());
+  });
+
+  it("calls claim with the connected address when the Claim button is clicked", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([]);
+    vi.mocked(vault.claim).mockResolvedValue("500");
+
+    render(<EmployeePage />);
+    await waitFor(() => screen.getByRole("button", { name: /claim/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /claim/i }));
+
+    await waitFor(() => expect(vault.claim).toHaveBeenCalledWith(EMPLOYEE));
+  });
+
+  it("calls createWithdrawal with the parsed stroop amount when Start withdrawal is clicked", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([]);
+    vi.mocked(api.createWithdrawal).mockResolvedValue({
+      id: "wd-1",
+      employee: EMPLOYEE,
+      amount: "10000000",
+      status: "anchor_pending",
+      anchor_transaction_id: null,
+      interactive_url: null,
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+
+    render(<EmployeePage />);
+    await waitFor(() => screen.getByPlaceholderText("0.00"));
+
+    fireEvent.change(screen.getByPlaceholderText("0.00"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: /start withdrawal/i }));
+
+    await waitFor(() =>
+      expect(api.createWithdrawal).toHaveBeenCalledWith({
+        employee: EMPLOYEE,
+        amount: "10000000",
+        assetCode: "USDC",
+      }),
+    );
   });
 });
