@@ -18,6 +18,7 @@ by `treasury-router` (the backend).
 | `/employer` | employer | Register, deposit, manage employees, allocate/divest yield. |
 | `/employee` | employee | View stream + estimated claimable, claim, start/track SEP-24 withdrawals. |
 | `/admin` | vault admin | Pause, fee config, yield pool config, admin transfer. |
+| `/directory` | anyone | Public, paginated list of every indexed employer and employee. |
 | `/events` | anyone | Public raw indexed event log from the backend. |
 
 ## Architecture
@@ -53,7 +54,7 @@ npm run dev
 ```
 
 ```bash
-npm test                          # 57 Vitest unit/component tests
+npm test                          # Vitest unit/component/page tests
 npx tsc --noEmit
 npm run lint
 npm run build
@@ -63,8 +64,11 @@ npm run build
 
 Implemented: wallet connect, the full `payroll_vault` client (every
 method, including the admin surface), the `treasury-router` API client,
-and all five pages, each exercising real contract calls / real API
-requests - not stubs.
+and all six pages, each exercising real contract calls / real API
+requests - not stubs. Every page's data-loading path and every button's
+action (including error paths) has a test driving it end-to-end against
+mocked `lib/api`/`lib/payrollVault`, not just its sub-components in
+isolation.
 
 Known limitations: amounts in the UI are typed as plain decimal USDC
 (see `lib/format.ts`); the SEP-24 withdrawal flow depends on the
