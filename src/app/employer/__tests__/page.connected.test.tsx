@@ -16,6 +16,11 @@ vi.mock("@/lib/api", async () => {
 vi.mock("@/lib/payrollVault", () => ({
   registerEmployer: vi.fn(),
   deposit: vi.fn(),
+  registerEmployee: vi.fn(),
+  removeEmployee: vi.fn(),
+  updateEmployeeRate: vi.fn(),
+  allocateToYield: vi.fn(),
+  divestFromYield: vi.fn(),
 }));
 
 import * as api from "@/lib/api";
@@ -94,5 +99,78 @@ describe("EmployerPage (connected)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^deposit$/i }));
 
     await waitFor(() => expect(vault.deposit).toHaveBeenCalledWith(EMPLOYER, "25000000"));
+  });
+
+  it("calls registerEmployee with the entered address and rate", async () => {
+    const newEmployee = "GNEWEMPLOYEE1234567890ABCDEFGHIJKLMNOPQR";
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "0",
+      yield_shares: "0",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([]);
+    vi.mocked(vault.registerEmployee).mockResolvedValue(undefined);
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getByPlaceholderText("G..."));
+
+    fireEvent.change(screen.getByPlaceholderText("G..."), { target: { value: newEmployee } });
+    // The rate AmountField is the only "0.00" input while the employer
+    // has no existing employees yet (deposit's own field uses a
+    // different flow above, but on a fresh render both coexist - target
+    // by its position: deposit field first, then the rate field).
+    const rateInput = screen.getAllByPlaceholderText("0.00")[1];
+    fireEvent.change(rateInput, { target: { value: "0.00001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add employee" }));
+
+    await waitFor(() =>
+      expect(vault.registerEmployee).toHaveBeenCalledWith(EMPLOYER, newEmployee, "100"),
+    );
+  });
+
+  it("calls allocateToYield with the parsed stroop amount", async () => {
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "100000000",
+      yield_shares: "0",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([]);
+    vi.mocked(vault.allocateToYield).mockResolvedValue("1000000");
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getByRole("button", { name: /allocate to yield/i }));
+
+    // Deposit (0), rate (1), allocate (2), divest (3) - all share "0.00".
+    const allocateInput = screen.getAllByPlaceholderText("0.00")[2];
+    fireEvent.change(allocateInput, { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: /allocate to yield/i }));
+
+    await waitFor(() =>
+      expect(vault.allocateToYield).toHaveBeenCalledWith(EMPLOYER, "50000000"),
+    );
+  });
+
+  it("calls divestFromYield with the parsed stroop share amount", async () => {
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "0",
+      yield_shares: "1000000",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([]);
+    vi.mocked(vault.divestFromYield).mockResolvedValue("5000000");
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getByRole("button", { name: /divest from yield/i }));
+
+    const divestInput = screen.getAllByPlaceholderText("0.00")[3];
+    fireEvent.change(divestInput, { target: { value: "0.5" } });
+    fireEvent.click(screen.getByRole("button", { name: /divest from yield/i }));
+
+    await waitFor(() =>
+      expect(vault.divestFromYield).toHaveBeenCalledWith(EMPLOYER, "5000000"),
+    );
   });
 });
