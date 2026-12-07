@@ -1,23 +1,50 @@
-// Thin wrapper around Freighter wallet connect + Soroban RPC calls.
-// Placeholder: wire up real contract invocations against payroll_vault.
-import { isConnected, getAddress, signTransaction } from "@stellar/freighter-api";
+// Thin wrapper around Freighter wallet connect + Soroban RPC access.
+import {
+  getPublicKey,
+  isAllowed,
+  isConnected,
+  setAllowed,
+  signTransaction as freighterSignTransaction,
+} from "@stellar/freighter-api";
 import { rpc } from "@stellar/stellar-sdk";
 
-export const SOROBAN_RPC_URL =
-  process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ?? "https://soroban-testnet.stellar.org";
+import { config } from "./config";
 
-export async function connectWallet() {
+export class WalletNotFoundError extends Error {
+  constructor() {
+    super("Freighter wallet extension not detected");
+    this.name = "WalletNotFoundError";
+  }
+}
+
+export class WalletAccessDeniedError extends Error {
+  constructor() {
+    super("Freighter access was denied");
+    this.name = "WalletAccessDeniedError";
+  }
+}
+
+/** Connects to Freighter, requesting access if this origin isn't already allowed, and returns the connected public key (G...). */
+export async function connectWallet(): Promise<string> {
   const connected = await isConnected();
-  if (!connected) throw new Error("Freighter wallet not detected");
-  return getAddress();
+  if (!connected) throw new WalletNotFoundError();
+
+  const allowed = await isAllowed();
+  if (!allowed) {
+    const granted = await setAllowed();
+    if (!granted) throw new WalletAccessDeniedError();
+  }
+
+  return getPublicKey();
 }
 
-export function getServer() {
-  return new rpc.Server(SOROBAN_RPC_URL);
+export function getServer(): rpc.Server {
+  return new rpc.Server(config.sorobanRpcUrl);
 }
 
-export async function signAndSubmit(xdr: string) {
-  const signed = await signTransaction(xdr);
-  // TODO: submit `signed` via the Soroban RPC server and poll for the result.
-  return signed;
+/** Signs `xdr` with Freighter, using this app's configured network passphrase. */
+export async function signTransaction(xdr: string): Promise<string> {
+  return freighterSignTransaction(xdr, {
+    networkPassphrase: config.networkPassphrase,
+  });
 }
