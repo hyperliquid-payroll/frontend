@@ -17,6 +17,9 @@ export default function EmployeePage() {
   const [withdrawals, setWithdrawals] = useState<api.WithdrawalView[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [withdrawAmount, setWithdrawAmount] = useState<string | null>(null);
+  // Distinguishes "haven't checked yet" from "checked, no stream found" -
+  // employee stays null in both cases otherwise.
+  const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     if (!address) return;
@@ -31,10 +34,15 @@ export default function EmployeePage() {
       setWithdrawals(withdrawalList);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
     }
   }, [address]);
 
   useEffect(() => {
+    setLoading(true);
+    setEmployee(null);
+    setWithdrawals([]);
     refresh();
   }, [refresh]);
 
@@ -68,6 +76,15 @@ export default function EmployeePage() {
       <div className="card">
         <h2>Employee dashboard</h2>
         <p className="muted">Connect your wallet to view your stream and claim your salary.</p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="card">
+        <h2>Employee dashboard</h2>
+        <p className="muted">Loading…</p>
       </div>
     );
   }
