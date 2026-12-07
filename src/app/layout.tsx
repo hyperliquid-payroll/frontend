@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { WalletProvider } from "@/context/WalletContext";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
+import { IndexerStatus } from "@/components/IndexerStatus";
 import "./globals.css";
 
 export const metadata = {
@@ -24,7 +25,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <a href="/admin">Admin</a>
               <a href="/events">Events</a>
             </div>
-            <WalletConnectButton />
+            <div className="row" style={{ alignItems: "center", gap: 12 }}>
+              <IndexerStatus />
+              <WalletConnectButton />
+            </div>
           </nav>
           <main>{children}</main>
         </WalletProvider>
