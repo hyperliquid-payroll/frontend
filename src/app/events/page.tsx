@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Pagination } from "@/components/Pagination";
 import * as api from "@/lib/api";
+
+const PAGE_SIZE = 50;
 
 const EVENT_LABELS: Record<string, string> = {
   emp_reg: "Employer registered",
@@ -24,7 +27,8 @@ function shortenHash(hash: string): string {
 }
 
 export default function EventsPage() {
-  const [events, setEvents] = useState<api.VaultEventView[]>([]);
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<api.EventsPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -32,13 +36,13 @@ export default function EventsPage() {
     setLoading(true);
     setError(null);
     try {
-      setEvents(await api.listEvents(100));
+      setPage(await api.listEvents(PAGE_SIZE, offset));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [offset]);
 
   useEffect(() => {
     refresh();
@@ -56,35 +60,43 @@ export default function EventsPage() {
       </button>
       {error && <p className="error-text">{error}</p>}
 
-      {events.length === 0 ? (
+      {!page || page.events.length === 0 ? (
         <p className="muted">No events indexed yet.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Ledger</th>
-              <th>Event</th>
-              <th>Details</th>
-              <th>Tx</th>
-              <th>Closed at</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <tr key={event.id}>
-                <td className="muted">{event.ledger}</td>
-                <td>{EVENT_LABELS[event.event_type] ?? event.event_type}</td>
-                <td className="muted">{event.data_json}</td>
-                <td className="muted">
-                  <code className="address" title={event.tx_hash}>
-                    {shortenHash(event.tx_hash)}
-                  </code>
-                </td>
-                <td className="muted">{new Date(event.ledger_closed_at).toLocaleString()}</td>
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>Ledger</th>
+                <th>Event</th>
+                <th>Details</th>
+                <th>Tx</th>
+                <th>Closed at</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {page.events.map((event) => (
+                <tr key={event.id}>
+                  <td className="muted">{event.ledger}</td>
+                  <td>{EVENT_LABELS[event.event_type] ?? event.event_type}</td>
+                  <td className="muted">{event.data_json}</td>
+                  <td className="muted">
+                    <code className="address" title={event.tx_hash}>
+                      {shortenHash(event.tx_hash)}
+                    </code>
+                  </td>
+                  <td className="muted">{new Date(event.ledger_closed_at).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Pagination
+            offset={offset}
+            limit={PAGE_SIZE}
+            total={page.total}
+            onOffsetChange={setOffset}
+          />
+        </>
       )}
     </div>
   );
