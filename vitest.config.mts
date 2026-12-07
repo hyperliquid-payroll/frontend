@@ -13,6 +13,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
+    // Without this, a vi.fn()'s call history (counts/args) carries over
+    // between tests in the same file, which silently corrupts any
+    // toHaveBeenCalledTimes assertion in a later test.
+    clearMocks: true,
   },
   resolve: {
     alias: {
