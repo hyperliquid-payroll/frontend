@@ -85,13 +85,20 @@ describe("getStatus", () => {
 });
 
 describe("listEvents", () => {
-  it("defaults to limit=50 and passes a custom limit through", async () => {
-    const fetchMock = mockFetchOnce(200, []);
-    await listEvents();
-    expect(fetchMock).toHaveBeenCalledWith(`${config.backendUrl}/events?limit=50`, expect.anything());
+  it("defaults limit/offset and returns events + total", async () => {
+    const fetchMock = mockFetchOnce(200, { events: [], total: 5 });
+    const page = await listEvents();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${config.backendUrl}/events?limit=50&offset=0`,
+      expect.anything(),
+    );
+    expect(page.total).toBe(5);
 
-    await listEvents(10);
-    expect(fetchMock).toHaveBeenCalledWith(`${config.backendUrl}/events?limit=10`, expect.anything());
+    await listEvents(10, 20);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${config.backendUrl}/events?limit=10&offset=20`,
+      expect.anything(),
+    );
   });
 });
 
