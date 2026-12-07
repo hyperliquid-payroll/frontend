@@ -173,4 +173,67 @@ describe("EmployerPage (connected)", () => {
       expect(vault.divestFromYield).toHaveBeenCalledWith(EMPLOYER, "5000000"),
     );
   });
+
+  it("calls removeEmployee for the clicked row and refreshes the list", async () => {
+    const employee = {
+      address: "GEMPLOYEE1234567890ABCDEFGHIJKLMNOPQRSTUV",
+      employer: EMPLOYER,
+      rate_per_second: "100",
+      last_claim_time: 0,
+      active: true,
+      updated_at: "2024-01-01T00:00:00Z",
+      estimated_claimable: "0",
+    };
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "0",
+      yield_shares: "0",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([employee]);
+    vi.mocked(vault.removeEmployee).mockResolvedValue(undefined);
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getByRole("button", { name: "Remove" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    await waitFor(() =>
+      expect(vault.removeEmployee).toHaveBeenCalledWith(EMPLOYER, employee.address),
+    );
+    // Refreshed after the action, not just called once up front.
+    expect(api.listEmployeesForEmployer).toHaveBeenCalledTimes(2);
+  });
+
+  it("calls updateEmployeeRate with the parsed stroop rate from the row editor", async () => {
+    const employee = {
+      address: "GEMPLOYEE1234567890ABCDEFGHIJKLMNOPQRSTUV",
+      employer: EMPLOYER,
+      rate_per_second: "100",
+      last_claim_time: 0,
+      active: true,
+      updated_at: "2024-01-01T00:00:00Z",
+      estimated_claimable: "0",
+    };
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "0",
+      yield_shares: "0",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([employee]);
+    vi.mocked(vault.updateEmployeeRate).mockResolvedValue(undefined);
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const rateInput = screen.getByDisplayValue("0.00001");
+    fireEvent.change(rateInput, { target: { value: "0.0005" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(vault.updateEmployeeRate).toHaveBeenCalledWith(EMPLOYER, employee.address, "5000"),
+    );
+  });
 });
