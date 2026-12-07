@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createWithdrawal, getEmployer, getStatus, listEvents } from "../api";
+import {
+  ApiError,
+  createWithdrawal,
+  getEmployer,
+  getStatus,
+  listAllEmployees,
+  listEmployers,
+  listEvents,
+} from "../api";
 import { config } from "../config";
 
 function mockFetchOnce(status: number, body: unknown) {
@@ -84,6 +92,41 @@ describe("listEvents", () => {
 
     await listEvents(10);
     expect(fetchMock).toHaveBeenCalledWith(`${config.backendUrl}/events?limit=10`, expect.anything());
+  });
+});
+
+describe("listEmployers", () => {
+  it("defaults limit/offset and returns employers + total", async () => {
+    const fetchMock = mockFetchOnce(200, { employers: [], total: 3 });
+    const page = await listEmployers();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${config.backendUrl}/employers?limit=50&offset=0`,
+      expect.anything(),
+    );
+    expect(page.total).toBe(3);
+  });
+
+  it("passes a custom limit/offset through", async () => {
+    const fetchMock = mockFetchOnce(200, { employers: [], total: 0 });
+    await listEmployers(10, 20);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${config.backendUrl}/employers?limit=10&offset=20`,
+      expect.anything(),
+    );
+  });
+});
+
+describe("listAllEmployees", () => {
+  it("defaults limit/offset and returns employees + total", async () => {
+    const fetchMock = mockFetchOnce(200, { employees: [], total: 7 });
+    const page = await listAllEmployees();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${config.backendUrl}/employees?limit=50&offset=0`,
+      expect.anything(),
+    );
+    expect(page.total).toBe(7);
   });
 });
 
