@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Keypair, nativeToScVal } from "@stellar/stellar-sdk";
+import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import {
   addressToScVal,
   i128ToScVal,
   scValToAddress,
+  scValToAddressList,
   scValToBool,
   scValToI128String,
 } from "../scval";
@@ -44,5 +45,19 @@ describe("bool", () => {
   it("decodes true and false", () => {
     expect(scValToBool(nativeToScVal(true, { type: "bool" }))).toBe(true);
     expect(scValToBool(nativeToScVal(false, { type: "bool" }))).toBe(false);
+  });
+});
+
+describe("scValToAddressList", () => {
+  it("decodes a Vec<Address> into a plain string array", () => {
+    const a = Keypair.random().publicKey();
+    const b = Keypair.random().publicKey();
+    const vec = xdr.ScVal.scvVec([addressToScVal(a), addressToScVal(b)]);
+    expect(scValToAddressList(vec)).toEqual([a, b]);
+  });
+
+  it("decodes an empty Vec to an empty array", () => {
+    const vec = xdr.ScVal.scvVec([]);
+    expect(scValToAddressList(vec)).toEqual([]);
   });
 });
