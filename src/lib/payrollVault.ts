@@ -1,6 +1,6 @@
 // Typed client for payroll_vault (contracts/payroll_vault/src/lib.rs).
 // Method names/argument order mirror that contract exactly.
-import { xdr } from "@stellar/stellar-sdk";
+import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
 import { config } from "./config";
 import { invokeCall, simulateCall } from "./contract";
@@ -155,4 +155,56 @@ export async function employerYieldValue(employer: string, source: string): Prom
 export async function isPaused(source: string): Promise<boolean> {
   const result = await simulateCall(contractId(), "is_paused", [], source);
   return scValToBool(result);
+}
+
+export async function setPaused(admin: string, paused: boolean): Promise<void> {
+  await invokeCall(
+    contractId(),
+    "set_paused",
+    [nativeToScVal(paused, { type: "bool" })],
+    admin,
+  );
+}
+
+export async function admin(source: string): Promise<string> {
+  const result = await simulateCall(contractId(), "admin", [], source);
+  return scValToAddress(result);
+}
+
+export async function transferAdmin(currentAdmin: string, newAdmin: string): Promise<void> {
+  await invokeCall(
+    contractId(),
+    "transfer_admin",
+    [addressToScVal(newAdmin)],
+    currentAdmin,
+  );
+}
+
+export async function feeBps(source: string): Promise<string> {
+  const result = await simulateCall(contractId(), "fee_bps", [], source);
+  return scValToI128String(result);
+}
+
+export async function setFeeBps(admin: string, bps: string): Promise<void> {
+  await invokeCall(contractId(), "set_fee_bps", [i128ToScVal(bps)], admin);
+}
+
+export async function feesAccrued(source: string): Promise<string> {
+  const result = await simulateCall(contractId(), "fees_accrued", [], source);
+  return scValToI128String(result);
+}
+
+export async function withdrawFees(admin: string, to: string): Promise<string> {
+  const result = await invokeCall(contractId(), "withdraw_fees", [addressToScVal(to)], admin);
+  if (!result) throw new Error("withdraw_fees did not return an amount");
+  return scValToI128String(result);
+}
+
+export async function setYieldPool(admin: string, pool: string): Promise<void> {
+  await invokeCall(contractId(), "set_yield_pool", [addressToScVal(pool)], admin);
+}
+
+export async function yieldPool(source: string): Promise<string> {
+  const result = await simulateCall(contractId(), "yield_pool", [], source);
+  return scValToAddress(result);
 }
