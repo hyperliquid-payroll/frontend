@@ -100,8 +100,13 @@ export function getEmployee(address: string): Promise<EmployeeView> {
   return request(`/employees/${encodeURIComponent(address)}`);
 }
 
-export function listEvents(limit = 50): Promise<VaultEventView[]> {
-  return request(`/events?limit=${limit}`);
+export interface EventsPage {
+  events: VaultEventView[];
+  total: number;
+}
+
+export function listEvents(limit = 50, offset = 0): Promise<EventsPage> {
+  return request(`/events?limit=${limit}&offset=${offset}`);
 }
 
 export function createWithdrawal(input: {
