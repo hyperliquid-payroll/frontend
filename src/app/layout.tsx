@@ -23,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <a href="/employer">Employer</a>
               <a href="/employee">Employee</a>
               <a href="/admin">Admin</a>
+              <a href="/directory">Directory</a>
               <a href="/events">Events</a>
             </div>
             <div className="row" style={{ alignItems: "center", gap: 12 }}>
