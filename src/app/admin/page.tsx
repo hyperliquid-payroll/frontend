@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AddressDisplay } from "@/components/AddressDisplay";
+import { ConnectPrompt } from "@/components/ConnectPrompt";
 import { useWallet } from "@/context/WalletContext";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
 import { formatAmount } from "@/lib/format";
@@ -82,10 +83,7 @@ export default function AdminPage() {
 
   if (!address) {
     return (
-      <div className="card">
-        <h2>Admin panel</h2>
-        <p className="muted">Connect your wallet to manage the vault.</p>
-      </div>
+      <ConnectPrompt title="Admin panel" message="Connect your wallet to manage the vault." />
     );
   }
 

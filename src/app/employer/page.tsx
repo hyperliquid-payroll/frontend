@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { AmountField } from "@/components/AmountField";
+import { ConnectPrompt } from "@/components/ConnectPrompt";
 import { EmployeeTable } from "@/components/EmployeeTable";
 import { useWallet } from "@/context/WalletContext";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
@@ -103,10 +104,10 @@ export default function EmployerPage() {
 
   if (!address) {
     return (
-      <div className="card">
-        <h2>Employer dashboard</h2>
-        <p className="muted">Connect your wallet to manage your treasury and employees.</p>
-      </div>
+      <ConnectPrompt
+        title="Employer dashboard"
+        message="Connect your wallet to manage your treasury and employees."
+      />
     );
   }
 
