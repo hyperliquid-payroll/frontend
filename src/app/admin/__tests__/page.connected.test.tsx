@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AdminPage from "../page";
 
 const ADMIN = "GADMIN1234567890ABCDEFGHIJKLMNOPQRSTUVWXY";
@@ -62,5 +62,38 @@ describe("AdminPage (connected)", () => {
 
     await waitFor(() => expect(screen.getByText("Paused")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: /unpause/i })).toBeInTheDocument();
+  });
+
+  it("calls setPaused(true) when Pause is clicked from the active state", async () => {
+    vi.mocked(vault.admin).mockResolvedValue(ADMIN);
+    vi.mocked(vault.isPaused).mockResolvedValue(false);
+    vi.mocked(vault.feeBps).mockResolvedValue("0");
+    vi.mocked(vault.feesAccrued).mockResolvedValue("0");
+    vi.mocked(vault.yieldPool).mockRejectedValue(new Error("not configured"));
+    vi.mocked(vault.setPaused).mockResolvedValue(undefined);
+
+    render(<AdminPage />);
+    await waitFor(() => screen.getByRole("button", { name: /^pause$/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^pause$/i }));
+
+    await waitFor(() => expect(vault.setPaused).toHaveBeenCalledWith(ADMIN, true));
+  });
+
+  it("calls setFeeBps with the entered value when Set fee is clicked", async () => {
+    vi.mocked(vault.admin).mockResolvedValue(ADMIN);
+    vi.mocked(vault.isPaused).mockResolvedValue(false);
+    vi.mocked(vault.feeBps).mockResolvedValue("0");
+    vi.mocked(vault.feesAccrued).mockResolvedValue("0");
+    vi.mocked(vault.yieldPool).mockRejectedValue(new Error("not configured"));
+    vi.mocked(vault.setFeeBps).mockResolvedValue(undefined);
+
+    render(<AdminPage />);
+    await waitFor(() => screen.getByPlaceholderText("250"));
+
+    fireEvent.change(screen.getByPlaceholderText("250"), { target: { value: "300" } });
+    fireEvent.click(screen.getByRole("button", { name: /set fee/i }));
+
+    await waitFor(() => expect(vault.setFeeBps).toHaveBeenCalledWith(ADMIN, "300"));
   });
 });
