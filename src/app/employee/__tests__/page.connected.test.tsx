@@ -138,4 +138,61 @@ describe("EmployeePage (connected)", () => {
       }),
     );
   });
+
+  it("opens the anchor's interactive_url in a new tab once the withdrawal is created", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([]);
+    vi.mocked(api.createWithdrawal).mockResolvedValue({
+      id: "wd-1",
+      employee: EMPLOYEE,
+      amount: "10000000",
+      status: "anchor_pending",
+      anchor_transaction_id: "anchor-tx-1",
+      interactive_url: "https://anchor.example/interactive?token=abc",
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    const windowOpen = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    render(<EmployeePage />);
+    await waitFor(() => screen.getByPlaceholderText("0.00"));
+
+    fireEvent.change(screen.getByPlaceholderText("0.00"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: /start withdrawal/i }));
+
+    await waitFor(() =>
+      expect(windowOpen).toHaveBeenCalledWith(
+        "https://anchor.example/interactive?token=abc",
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
+
+    windowOpen.mockRestore();
+  });
+
+  it("links to the anchor's interactive_url from the withdrawal history when still pending", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([
+      {
+        id: "wd-1",
+        employee: EMPLOYEE,
+        amount: "10000000",
+        status: "anchor_pending",
+        anchor_transaction_id: "anchor-tx-1",
+        interactive_url: "https://anchor.example/interactive?token=abc",
+        created_at: "2024-01-01T00:00:00Z",
+        updated_at: "2024-01-01T00:00:00Z",
+      },
+    ]);
+
+    render(<EmployeePage />);
+
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /continue/i })).toHaveAttribute(
+        "href",
+        "https://anchor.example/interactive?token=abc",
+      ),
+    );
+  });
 });
