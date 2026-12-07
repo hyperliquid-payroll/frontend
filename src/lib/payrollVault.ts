@@ -8,6 +8,7 @@ import {
   addressToScVal,
   i128ToScVal,
   scValToAddress,
+  scValToAddressList,
   scValToBool,
   scValToI128String,
 } from "./scval";
@@ -106,6 +107,13 @@ export async function removeEmployee(caller: string, employee: string): Promise<
 export async function employeeInfo(employee: string, source: string): Promise<EmployeeInfo> {
   const result = await simulateCall(contractId(), "employee_info", [addressToScVal(employee)], source);
   return decodeEmployeeInfo(result);
+}
+
+/** On-chain employee roster for `employer`, independent of whether the
+ * off-chain indexer (backend's listEmployeesForEmployer) is caught up. */
+export async function listEmployees(employer: string, source: string): Promise<string[]> {
+  const result = await simulateCall(contractId(), "list_employees", [addressToScVal(employer)], source);
+  return scValToAddressList(result);
 }
 
 export async function claimable(employee: string, source: string): Promise<string> {
