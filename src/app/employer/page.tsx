@@ -16,6 +16,10 @@ export default function EmployerPage() {
   const [employer, setEmployer] = useState<api.EmployerView | null>(null);
   const [employees, setEmployees] = useState<api.EmployeeView[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Distinguishes "haven't checked yet" from "checked, not registered" -
+  // employer stays null in both cases, so without this the page would
+  // flash the registration prompt while the first fetch is still in flight.
+  const [loading, setLoading] = useState(true);
 
   const [depositAmount, setDepositAmount] = useState<string | null>(null);
   const [newEmployeeAddress, setNewEmployeeAddress] = useState("");
@@ -38,10 +42,17 @@ export default function EmployerPage() {
       setEmployees(employeeList);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
     }
   }, [address]);
 
   useEffect(() => {
+    // Reset so a wallet switch doesn't briefly show the previous
+    // address's employer/employee data under the new address.
+    setLoading(true);
+    setEmployer(null);
+    setEmployees([]);
     refresh();
   }, [refresh]);
 
@@ -95,6 +106,15 @@ export default function EmployerPage() {
       <div className="card">
         <h2>Employer dashboard</h2>
         <p className="muted">Connect your wallet to manage your treasury and employees.</p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="card">
+        <h2>Treasury</h2>
+        <p className="muted">Loading…</p>
       </div>
     );
   }
