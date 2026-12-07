@@ -111,6 +111,21 @@ describe("EmployeePage (connected)", () => {
     await waitFor(() => expect(vault.claim).toHaveBeenCalledWith(EMPLOYEE));
   });
 
+  it("surfaces a rejected claim's error message instead of silently failing", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([]);
+    vi.mocked(vault.claim).mockRejectedValue(new Error("user rejected the transaction"));
+
+    render(<EmployeePage />);
+    await waitFor(() => screen.getByRole("button", { name: /claim/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /claim/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText("user rejected the transaction")).toBeInTheDocument(),
+    );
+  });
+
   it("calls createWithdrawal with the parsed stroop amount when Start withdrawal is clicked", async () => {
     vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
     vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([]);
