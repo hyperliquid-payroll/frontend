@@ -80,6 +80,24 @@ describe("AdminPage (connected)", () => {
     await waitFor(() => expect(vault.setPaused).toHaveBeenCalledWith(ADMIN, true));
   });
 
+  it("surfaces a rejected pause's error message instead of silently failing", async () => {
+    vi.mocked(vault.admin).mockResolvedValue(ADMIN);
+    vi.mocked(vault.isPaused).mockResolvedValue(false);
+    vi.mocked(vault.feeBps).mockResolvedValue("0");
+    vi.mocked(vault.feesAccrued).mockResolvedValue("0");
+    vi.mocked(vault.yieldPool).mockRejectedValue(new Error("not configured"));
+    vi.mocked(vault.setPaused).mockRejectedValue(new Error("user rejected the transaction"));
+
+    render(<AdminPage />);
+    await waitFor(() => screen.getByRole("button", { name: /^pause$/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^pause$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText("user rejected the transaction")).toBeInTheDocument(),
+    );
+  });
+
   it("calls setFeeBps with the entered value when Set fee is clicked", async () => {
     vi.mocked(vault.admin).mockResolvedValue(ADMIN);
     vi.mocked(vault.isPaused).mockResolvedValue(false);
