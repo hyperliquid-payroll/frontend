@@ -16,6 +16,7 @@ vi.mock("@/lib/api", async () => {
     getEmployee: vi.fn(),
     listWithdrawalsForEmployee: vi.fn(),
     createWithdrawal: vi.fn(),
+    getWithdrawal: vi.fn(),
   };
 });
 
@@ -194,5 +195,40 @@ describe("EmployeePage (connected)", () => {
         "https://anchor.example/interactive?token=abc",
       ),
     );
+  });
+
+  it("calls getWithdrawal with refresh=true when Refresh is clicked on a pending withdrawal", async () => {
+    vi.mocked(api.getEmployee).mockResolvedValue(activeEmployee());
+    vi.mocked(api.listWithdrawalsForEmployee).mockResolvedValue([
+      {
+        id: "wd-1",
+        employee: EMPLOYEE,
+        amount: "10000000",
+        status: "anchor_pending",
+        anchor_transaction_id: "anchor-tx-1",
+        interactive_url: null,
+        created_at: "2024-01-01T00:00:00Z",
+        updated_at: "2024-01-01T00:00:00Z",
+      },
+    ]);
+    vi.mocked(api.getWithdrawal).mockResolvedValue({
+      id: "wd-1",
+      employee: EMPLOYEE,
+      amount: "10000000",
+      status: "anchor_completed",
+      anchor_transaction_id: "anchor-tx-1",
+      interactive_url: null,
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:01Z",
+    });
+
+    render(<EmployeePage />);
+    await waitFor(() => screen.getByRole("button", { name: /refresh/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /refresh/i }));
+
+    await waitFor(() => expect(api.getWithdrawal).toHaveBeenCalledWith("wd-1", true));
+    // Refreshed the whole page's data afterward, not just the one call.
+    expect(api.listWithdrawalsForEmployee).toHaveBeenCalledTimes(2);
   });
 });
