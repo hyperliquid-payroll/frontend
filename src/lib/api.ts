@@ -6,6 +6,10 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    /** Stable tag from the backend (NOT_FOUND/BAD_REQUEST/UPSTREAM_ERROR/
+     * INTERNAL_ERROR, src/error.rs) - branch on this, not on `message`,
+     * which is free text that can change wording. */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -61,7 +65,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new ApiError(body.error ?? `request to ${path} failed`, response.status);
+    throw new ApiError(body.error ?? `request to ${path} failed`, response.status, body.code);
   }
   return response.json() as Promise<T>;
 }
@@ -103,4 +107,13 @@ export function getWithdrawal(id: string, refresh = false): Promise<WithdrawalVi
 
 export function listWithdrawalsForEmployee(employeeAddress: string): Promise<WithdrawalView[]> {
   return request(`/employees/${encodeURIComponent(employeeAddress)}/withdrawals`);
+}
+
+export interface StatusView {
+  last_indexed_ledger: number | null;
+  last_event_indexed_at: string | null;
+}
+
+export function getStatus(): Promise<StatusView> {
+  return request("/status");
 }
