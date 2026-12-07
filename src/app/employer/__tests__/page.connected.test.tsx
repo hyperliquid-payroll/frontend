@@ -101,6 +101,27 @@ describe("EmployerPage (connected)", () => {
     await waitFor(() => expect(vault.deposit).toHaveBeenCalledWith(EMPLOYER, "25000000"));
   });
 
+  it("surfaces a rejected deposit's error message instead of silently failing", async () => {
+    vi.mocked(api.getEmployer).mockResolvedValue({
+      address: EMPLOYER,
+      balance: "0",
+      yield_shares: "0",
+      updated_at: "2024-01-01T00:00:00Z",
+    });
+    vi.mocked(api.listEmployeesForEmployer).mockResolvedValue([]);
+    vi.mocked(vault.deposit).mockRejectedValue(new Error("user rejected the transaction"));
+
+    render(<EmployerPage />);
+    await waitFor(() => screen.getAllByPlaceholderText("0.00"));
+
+    fireEvent.change(screen.getAllByPlaceholderText("0.00")[0], { target: { value: "2.5" } });
+    fireEvent.click(screen.getByRole("button", { name: /^deposit$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText("user rejected the transaction")).toBeInTheDocument(),
+    );
+  });
+
   it("calls registerEmployee with the entered address and rate", async () => {
     const newEmployee = "GNEWEMPLOYEE1234567890ABCDEFGHIJKLMNOPQR";
     vi.mocked(api.getEmployer).mockResolvedValue({
