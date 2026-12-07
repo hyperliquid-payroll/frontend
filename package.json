@@ -1,0 +1,26 @@
+{
+  "name": "hyperliquid-payroll-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Autonomous Cross-Border Treasury & Yield-Streaming Protocol",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "^14.2.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "@stellar/stellar-sdk": "^12.0.0",
+    "@stellar/freighter-api": "^2.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "@types/node": "^20.14.0",
+    "@types/react": "^18.3.0",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.0"
+  }
+}
